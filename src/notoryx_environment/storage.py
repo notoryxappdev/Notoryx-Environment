@@ -2,28 +2,36 @@
 from __future__ import annotations
 
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
+from typing import Iterator
 
 from .models import Measurement, Quality
 
 
 class MeasurementStore:
-    """Persist measurements locally; each operation uses its own connection."""
+    """Persist measurements locally with a short-lived connection per operation."""
 
     def __init__(self, database: str | Path) -> None:
-        self.database = str(database)
-        if self.database == ":memory:":
+        raw_path = str(database)
+        if raw_path == ":memory:":
             raise ValueError("use a file-backed database for connection-safe persistence")
-        Path(self.database).expanduser().parent.mkdir(parents=True, exist_ok=True)
+        self.database = str(Path(raw_path).expanduser())
+        Path(self.database).parent.mkdir(parents=True, exist_ok=True)
         self._initialize()
 
-    def _connect(self) -> sqlite3.Connection:
+    @contextmanager
+    def _connection(self) -> Iterator[sqlite3.Connection]:
         connection = sqlite3.connect(self.database, timeout=10)
         connection.row_factory = sqlite3.Row
-        return connection
+        try:
+            with connection:
+                yield connection
+        finally:
+            connection.close()
 
     def _initialize(self) -> None:
-        with self._connect() as connection:
+        with self._connection() as connection:
             connection.execute(
                 """CREATE TABLE IF NOT EXISTS measurements (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -43,7 +51,7 @@ class MeasurementStore:
 
     def save(self, measurement: Measurement) -> int:
         """Save one measurement and return its local row identifier."""
-        with self._connect() as connection:
+        with self._connection() as connection:
             cursor = connection.execute(
                 """INSERT INTO measurements
                 (sensor_id, metric, value, unit, observed_at, quality, calibration_id)
@@ -62,7 +70,7 @@ class MeasurementStore:
 
     def latest(self, sensor_id: str, metric: str) -> Measurement | None:
         """Return the newest stored reading for a sensor/metric pair."""
-        with self._connect() as connection:
+        with self._connection() as connection:
             row = connection.execute(
                 """SELECT sensor_id, metric, value, unit, observed_at, quality, calibration_id
                 FROM measurements WHERE sensor_id = ? AND metric = ?
@@ -87,7 +95,7 @@ class MeasurementStore:
             parameters = (sensor_id,)
         query += " ORDER BY observed_at DESC, id DESC LIMIT ?"
         parameters += (limit,)
-        with self._connect() as connection:
+        with self._connection() as connection:
             rows = connection.execute(query, parameters).fetchall()
         return [self._to_measurement(row) for row in rows]
 
