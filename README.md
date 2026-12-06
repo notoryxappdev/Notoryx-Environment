@@ -1,6 +1,6 @@
 # NOTORYX ENVIRONMENT
 
-**Status:** Early functional Python library foundation  
+**Status:** Early functional offline-first monitoring core  
 **Role:** Environmental and infrastructure sensing for resilient mesh deployments.
 
 ENVIRONMENT collects and processes local observations—such as weather, water level, temperature, and power status—for deployments where conventional connectivity may be unavailable or unreliable.
@@ -9,9 +9,12 @@ ENVIRONMENT collects and processes local observations—such as weather, water l
 
 - Immutable measurement model with sensor identity, metric, value, unit, timestamp, quality, and optional calibration metadata.
 - Deterministic simulated sensor for repeatable development and tests.
-- Range validation that marks invalid readings as out-of-range or sensor-fault.
-- Compact threshold alerts that suppress non-publishable readings.
-- Local SQLite persistence and retrieval through the standard library.
+- Range validation for out-of-range and non-finite readings.
+- Timestamp freshness checks with timezone-aware timestamps and future-time rejection.
+- Hardware-independent sensor protocol for future ESP32 and RAK WisBlock adapters.
+- Local processing pipeline: read, validate, freshness-check, persist, and optionally alert.
+- Compact threshold alerts that suppress stale, invalid, and non-finite readings.
+- Local SQLite persistence and indexed retrieval through the standard library.
 
 This is a library, not yet a packaged end-user app. Physical sensor drivers, mesh transports, a dashboard, and field testing are not implemented.
 
@@ -22,36 +25,45 @@ Requires Python 3.11 or newer. From the repository root:
 ```bash
 python -m pip install -e ".[dev]"
 python - <<'PY'
-from notoryx_environment import Measurement, MeasurementStore, SimulatedSensor, validate
+from datetime import datetime, timezone
+from notoryx_environment import (
+    EnvironmentMonitor, MeasurementStore, SensorPolicy, SimulatedSensor,
+)
 
 sensor = SimulatedSensor("weather-01", "temperature", "C", [20.5, 21.0])
-reading = validate(sensor.read("2026-12-05T20:00:00Z"), minimum=-40, maximum=85)
 store = MeasurementStore("data/environment.sqlite3")
-store.save(reading)
-print(store.latest("weather-01", "temperature"))
+monitor = EnvironmentMonitor(store)
+result = monitor.process(
+    sensor,
+    "2026-12-05T20:00:00Z",
+    SensorPolicy(minimum=-40, maximum=85, max_age_seconds=300),
+    now=datetime(2026, 12, 5, 20, 0, tzinfo=timezone.utc),
+)
+print(result.measurement)
+print(result.alert)
 PY
 ```
 
-Use normalized ISO 8601 UTC timestamps for reliable chronological ordering. The caller is responsible for supplying the timestamp and choosing a writable database location.
+Use normalized ISO 8601 UTC timestamps for reliable chronological ordering. The caller is responsible for supplying the observation timestamp and choosing a writable database location.
 
 ## Development checks
 
 ```bash
+python -m compileall -q src tests
 python -m pytest
 ```
 
-GitHub Actions runs the test suite on pushes and pull requests.
+GitHub Actions runs package installation, compilation, and the test suite on pushes and pull requests across supported Python versions.
 
 ## Planned work
 
-1. Select and document the first physical sensor platform and its interface.
+1. Implement and hardware-test ESP32 and RAK WisBlock sensor adapters.
 2. Define a versioned measurement schema and units policy.
-3. Add stale-reading detection and configurable retention.
-4. Implement a hardware adapter with simulated and hardware-in-the-loop tests.
-5. Define compact mesh messages, priorities, acknowledgements, and rate limits.
-6. Add protocol adapters for MeshCore and Meshtastic after transport requirements are verified.
-7. Build an operator interface for sensor health, last-seen times, thresholds, and alert history.
-8. Complete offline recovery, security, performance, and field validation.
+3. Add configurable database retention and schema migrations.
+4. Define compact mesh messages, priorities, acknowledgements, and rate limits.
+5. Add protocol adapters for MeshCore and Meshtastic after transport requirements are verified.
+6. Build an operator interface for sensor health, last-seen times, thresholds, and alert history.
+7. Complete offline recovery, security, performance, and field validation.
 
 ## Candidate sensor categories
 
