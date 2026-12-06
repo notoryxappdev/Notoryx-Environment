@@ -1,28 +1,57 @@
 # NOTORYX ENVIRONMENT
 
-**Status:** Project foundation / research  
+**Status:** Early functional Python library foundation  
 **Role:** Environmental and infrastructure sensing for resilient mesh deployments.
 
-## Mission
+ENVIRONMENT collects and processes local observations—such as weather, water level, temperature, and power status—for deployments where conventional connectivity may be unavailable or unreliable.
 
-Collect and distribute useful local environmental and infrastructure observations—such as weather, water level, temperature, and power status—when conventional connectivity is unavailable or unreliable.
+## Implemented today
 
-## Design goals
+- Immutable measurement model with sensor identity, metric, value, unit, timestamp, quality, and optional calibration metadata.
+- Deterministic simulated sensor for repeatable development and tests.
+- Range validation that marks invalid readings as out-of-range or sensor-fault.
+- Compact threshold alerts that suppress non-publishable readings.
+- Local SQLite persistence and retrieval through the standard library.
 
-- Support modular sensor inputs and documented hardware profiles.
-- Timestamp measurements and include units, calibration state, and sensor provenance.
-- Operate with low power and intermittent connectivity.
-- Provide configurable local thresholds and alert policies.
-- Avoid presenting stale or unverified readings as current conditions.
-- Keep alert payloads compact for constrained networks.
+This is a library, not yet a packaged end-user app. Physical sensor drivers, mesh transports, a dashboard, and field testing are not implemented.
 
-## Initial architecture
+## Quick start
 
-1. **Sensor adapters:** hardware-specific acquisition modules.
-2. **Measurement model:** value, unit, timestamp, sensor identity, location precision, quality, and calibration metadata.
-3. **Local processing:** validation, threshold evaluation, buffering, and retention.
-4. **Mesh transport:** protocol-specific output adapters with rate limits and priority rules.
-5. **Operator interface:** sensor health, last-seen time, thresholds, and alert history.
+Requires Python 3.11 or newer. From the repository root:
+
+```bash
+python -m pip install -e ".[dev]"
+python - <<'PY'
+from notoryx_environment import Measurement, MeasurementStore, SimulatedSensor, validate
+
+sensor = SimulatedSensor("weather-01", "temperature", "C", [20.5, 21.0])
+reading = validate(sensor.read("2026-12-05T20:00:00Z"), minimum=-40, maximum=85)
+store = MeasurementStore("data/environment.sqlite3")
+store.save(reading)
+print(store.latest("weather-01", "temperature"))
+PY
+```
+
+Use normalized ISO 8601 UTC timestamps for reliable chronological ordering. The caller is responsible for supplying the timestamp and choosing a writable database location.
+
+## Development checks
+
+```bash
+python -m pytest
+```
+
+GitHub Actions runs the test suite on pushes and pull requests.
+
+## Planned work
+
+1. Select and document the first physical sensor platform and its interface.
+2. Define a versioned measurement schema and units policy.
+3. Add stale-reading detection and configurable retention.
+4. Implement a hardware adapter with simulated and hardware-in-the-loop tests.
+5. Define compact mesh messages, priorities, acknowledgements, and rate limits.
+6. Add protocol adapters for MeshCore and Meshtastic after transport requirements are verified.
+7. Build an operator interface for sensor health, last-seen times, thresholds, and alert history.
+8. Complete offline recovery, security, performance, and field validation.
 
 ## Candidate sensor categories
 
@@ -31,23 +60,10 @@ Collect and distribute useful local environmental and infrastructure observation
 - Infrastructure: enclosure temperature, door/tamper state, and equipment health.
 - Power: supply voltage, battery state, and charging status, coordinated with NOTORYX POWER.
 
-## Milestones
-
-- [ ] Select an initial sensor platform and document its interface.
-- [ ] Define the versioned measurement schema and units policy.
-- [ ] Implement local validation and timestamped storage.
-- [ ] Add one sensor adapter and simulated-data tests.
-- [ ] Define compact alert messages, priorities, and rate limits.
-- [ ] Test offline operation, recovery, and stale-data handling.
-
 ## Safety and reliability
 
-Environmental readings are informational, not certified life-safety instruments. Alerting must identify sensor faults and stale data. Emergency use requires independent validation and appropriate certified equipment.
+Environmental readings are informational, not certified life-safety instruments. Stale, out-of-range, and sensor-fault readings must remain distinguishable and must not be presented as current valid conditions. Do not use this software as the sole basis for emergency decisions.
 
-## Integration
+## Architecture
 
-ENVIRONMENT can publish selected observations to supported mesh adapters and provide geospatial observations to NOTORYX ATLAS.
-
-## Current state
-
-This repository is a newly created project foundation. No sensor hardware support or operational alerting is implemented yet.
+See [docs/architecture.md](docs/architecture.md) for the current design, data flow, storage behavior, and explicit implementation gaps.
