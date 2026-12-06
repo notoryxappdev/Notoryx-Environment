@@ -18,16 +18,27 @@ class Alert:
 
 
 def threshold_alert(
-    measurement: Measurement, threshold: float, severity: str = "warning"
+    measurement: Measurement,
+    threshold: float,
+    severity: str = "warning",
+    *,
+    direction: str = "above",
 ) -> Alert | None:
-    """Create an alert only for valid, finite readings above a finite threshold."""
+    """Create an alert when a valid finite reading crosses the selected threshold."""
     if not isfinite(threshold):
         raise ValueError("threshold must be a finite number")
+    if direction not in {"above", "below"}:
+        raise ValueError("direction must be above or below")
     if not severity or "|" in severity:
         raise ValueError("severity must be a non-empty compact-payload-safe value")
     if not measurement.is_publishable() or not isfinite(measurement.value):
         return None
-    if measurement.value <= threshold:
+    crossed = (
+        measurement.value > threshold
+        if direction == "above"
+        else measurement.value < threshold
+    )
+    if not crossed:
         return None
     return Alert(
         measurement.sensor_id,

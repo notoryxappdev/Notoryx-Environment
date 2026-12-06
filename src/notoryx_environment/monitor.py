@@ -30,6 +30,7 @@ class SensorPolicy:
     maximum: float | None = None
     alert_threshold: float | None = None
     alert_severity: str = "warning"
+    alert_direction: str = "above"
 
     def __post_init__(self) -> None:
         if not isfinite(self.max_age_seconds) or self.max_age_seconds < 0:
@@ -42,6 +43,8 @@ class SensorPolicy:
             raise ValueError("minimum cannot be greater than maximum")
         if self.alert_threshold is not None and not isfinite(self.alert_threshold):
             raise ValueError("alert_threshold must be finite")
+        if self.alert_direction not in {"above", "below"}:
+            raise ValueError("alert_direction must be above or below")
         if not self.alert_severity or "|" in self.alert_severity:
             raise ValueError("alert_severity must be non-empty and cannot contain '|' ")
 
@@ -86,6 +89,7 @@ class EnvironmentMonitor:
                 measurement,
                 active_policy.alert_threshold,
                 active_policy.alert_severity,
+                direction=active_policy.alert_direction,
             )
             if active_policy.alert_threshold is not None
             else None
