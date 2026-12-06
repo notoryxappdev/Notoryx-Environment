@@ -2,34 +2,41 @@
 
 ## Current implementation
 
-ENVIRONMENT is currently a Python 3.11+ library foundation, not a mobile or desktop application. It provides:
+ENVIRONMENT is a Python 3.11+ offline-first library foundation, not yet a mobile or desktop application. It provides:
 
-- An immutable `Measurement` data model with sensor identity, metric, value, unit, observation timestamp, quality, and optional calibration ID.
-- A deterministic `SimulatedSensor` for development and repeatable tests.
-- Range validation that marks readings outside configured bounds as non-publishable.
-- Compact threshold alert payloads for constrained transports.
-- A local SQLite `MeasurementStore` for offline persistence and retrieval.
+- An immutable `Measurement` model with sensor identity, metric, value, unit, observation timestamp, quality, and optional calibration ID.
+- A deterministic `SimulatedSensor` for repeatable development and tests.
+- Range validation that marks non-finite values as sensor faults and out-of-range values as non-publishable.
+- Timestamp freshness evaluation that requires timezone-aware ISO 8601 values and rejects future observations.
+- A `Sensor` protocol so simulators and future ESP32/RAK WisBlock hardware adapters can share one processing interface.
+- An `EnvironmentMonitor` pipeline that reads, validates, checks freshness, persists, and optionally generates a threshold alert.
+- Compact threshold alert payloads and indexed SQLite persistence.
 
 ## Data flow
 
-1. A hardware adapter or simulator produces a `Measurement`.
-2. The caller validates the reading and assigns an explicit quality state.
-3. The caller persists the reading locally.
-4. Alert policy evaluates eligible readings and produces a compact alert only when a threshold is crossed.
-5. A future transport adapter may publish approved observations to MeshCore or Meshtastic; transport is deliberately not simulated as operational today.
+1. A sensor adapter implements `read(timestamp) -> Measurement`.
+2. `EnvironmentMonitor.process` applies the configured `SensorPolicy` range bounds.
+3. The freshness check marks old readings stale; it rejects naive timestamps and future observations rather than silently guessing.
+4. Every processed reading, including stale and out-of-range readings, is persisted for diagnostics and history.
+5. Threshold alerts are generated only for finite, publishable measurements above the configured threshold.
+6. A future transport adapter may publish approved observations to MeshCore or Meshtastic. No network transport is currently implemented or represented as operational.
 
 ## Storage
 
-SQLite is used through Python's standard library. The database is created at the path supplied to `MeasurementStore`; callers are responsible for choosing a writable, durable location and for backup/retention policy. Timestamps are stored as supplied. Use normalized ISO 8601 UTC timestamps when chronological ordering across time zones is required.
+SQLite is used through Python's standard library. The database is created at the path supplied to `MeasurementStore`; callers are responsible for choosing a writable, durable location and for backup/retention policy. Timestamps are stored as supplied. Use normalized ISO 8601 UTC timestamps for reliable chronological ordering.
+
+## Hardware strategy
+
+The processing core is hardware-independent. The recommended implementation path is a shared `Sensor` protocol with separate adapters for ESP32 and RAK WisBlock platforms. Hardware-specific libraries should remain inside adapter packages; they must not leak into the core dependency set. Hardware-in-the-loop validation is required before declaring a driver supported.
 
 ## Quality and safety
 
-Only readings with `Quality.VALID` should be published. Stale, out-of-range, and sensor-fault readings must remain distinguishable. These readings are informational and are not certified life-safety measurements. Do not use this library as the sole basis for flood, weather, or infrastructure emergency decisions.
+Only readings with `Quality.VALID` should be published. Stale, out-of-range, and sensor-fault readings remain distinguishable and are retained locally. These readings are informational and are not certified life-safety measurements. Do not use this library as the sole basis for flood, weather, or infrastructure emergency decisions.
 
 ## Not implemented yet
 
-- Physical sensor drivers and hardware-in-the-loop verification.
+- Physical sensor drivers and hardware-in-the-loop verification for ESP32 and RAK WisBlock.
 - MeshCore and Meshtastic transport adapters, acknowledgements, and airtime/rate-limit policy.
 - Device provisioning, remote configuration, authentication, and operator UI.
-- Automated stale-reading detection, retention/cleanup, and database migration tooling.
+- Automated database retention/cleanup and schema migration tooling.
 - Production packaging, deployment, and field validation.
