@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime
+from datetime import datetime, timezone
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
@@ -81,24 +81,64 @@ class MeasurementStore:
         return self._to_measurement(row) if row is not None else None
 
     def list_measurements(
-        self, sensor_id: str | None = None, limit: int = 100
+        self,
+        sensor_id: str | None = None,
+        limit: int = 100,
+        *,
+        metric: str | None = None,
+        start: datetime | None = None,
+        end: datetime | None = None,
     ) -> list[Measurement]:
-        """Return newest readings first, optionally filtered by sensor."""
+        """Return newest readings, with optional sensor, metric, and time filters.
+
+        Time bounds must be timezone-aware. When a time bound is supplied,
+        comparisons use parsed instants, including differing UTC offsets.
+        Unbounded history retains the store's legacy timestamp ordering.
+        """
         if not 1 <= limit <= 10_000:
             raise ValueError("limit must be between 1 and 10000")
+        for name, bound in (("start", start), ("end", end)):
+            if bound is not None and (bound.tzinfo is None or bound.utcoffset() is None):
+                raise ValueError(f"{name} must include a timezone")
+        if start is not None and end is not None and start > end:
+            raise ValueError("start cannot be later than end")
         query = (
-            "SELECT sensor_id, metric, value, unit, observed_at, quality, calibration_id "
+            "SELECT sensor_id, metric, value, unit, observed_at, quality, calibration_id, id "
             "FROM measurements"
         )
-        parameters: tuple[object, ...] = ()
+        clauses: list[str] = []
+        parameters: list[object] = []
         if sensor_id is not None:
-            query += " WHERE sensor_id = ?"
-            parameters = (sensor_id,)
-        query += " ORDER BY observed_at DESC, id DESC LIMIT ?"
-        parameters += (limit,)
+            clauses.append("sensor_id = ?")
+            parameters.append(sensor_id)
+        if metric is not None:
+            clauses.append("metric = ?")
+            parameters.append(metric)
+        if clauses:
+            query += " WHERE " + " AND ".join(clauses)
+        if start is None and end is None:
+            query += " ORDER BY observed_at DESC, id DESC LIMIT ?"
+            parameters.append(limit)
+            with self._connection() as connection:
+                rows = connection.execute(query, tuple(parameters)).fetchall()
+            return [self._to_measurement(row) for row in rows]
         with self._connection() as connection:
-            rows = connection.execute(query, parameters).fetchall()
-        return [self._to_measurement(row) for row in rows]
+            rows = connection.execute(query, tuple(parameters)).fetchall()
+        filtered: list[tuple[datetime, int, Measurement]] = []
+        for row in rows:
+            try:
+                instant = datetime.fromisoformat(row["observed_at"].replace("Z", "+00:00"))
+            except (AttributeError, ValueError) as exc:
+                raise ValueError("stored observed_at must be valid ISO 8601") from exc
+            if instant.tzinfo is None or instant.utcoffset() is None:
+                raise ValueError("stored observed_at must include a timezone")
+            if start is not None and instant < start:
+                continue
+            if end is not None and instant > end:
+                continue
+            filtered.append((instant.astimezone(timezone.utc), int(row["id"]), self._to_measurement(row)))
+        filtered.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        return [item[2] for item in filtered[:limit]]
 
     @staticmethod
     def _to_measurement(row: sqlite3.Row) -> Measurement:
