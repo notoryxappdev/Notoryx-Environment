@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sqlite3
+from datetime import datetime
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator
@@ -155,9 +156,13 @@ class MeasurementStore:
                     expired_ids.append(int(row["id"]))
             if not expired_ids:
                 return 0
-            placeholders = ",".join("?" for _ in expired_ids)
-            cursor = connection.execute(
-                f"DELETE FROM measurements WHERE id IN ({placeholders})",
-                tuple(expired_ids),
-            )
-            return int(cursor.rowcount)
+            deleted = 0
+            for offset in range(0, len(expired_ids), 500):
+                batch = expired_ids[offset : offset + 500]
+                placeholders = ",".join("?" for _ in batch)
+                cursor = connection.execute(
+                    f"DELETE FROM measurements WHERE id IN ({placeholders})",
+                    tuple(batch),
+                )
+                deleted += int(cursor.rowcount)
+            return deleted
