@@ -23,7 +23,7 @@ def threshold_alert(
     """Create an alert only for valid, finite readings above a finite threshold."""
     if not isfinite(threshold):
         raise ValueError("threshold must be a finite number")
-    if not severity or "|" in severity:
+    if direction not in {"above", "below"}:\n        raise ValueError("direction must be above or below")\n    if not severity or "|" in severity:
         raise ValueError("severity must be a non-empty compact-payload-safe value")
     if not measurement.is_publishable() or not isfinite(measurement.value):
         return None
