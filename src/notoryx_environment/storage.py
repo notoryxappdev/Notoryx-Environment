@@ -110,3 +110,54 @@ class MeasurementStore:
             quality=Quality(row["quality"]),
             calibration_id=row["calibration_id"],
         )
+
+    def prune_before(
+        self,
+        cutoff: datetime,
+        *,
+        sensor_id: str | None = None,
+        quality: Quality | None = None,
+    ) -> int:
+        """Delete readings older than an aware cutoff and return the row count.
+
+        Stored timestamps are parsed as ISO 8601 values and compared as aware
+        datetimes, so offsets are handled correctly rather than relying on
+        lexicographic string ordering. A malformed or naive stored timestamp
+        aborts the operation before any rows are deleted.
+        """
+        if cutoff.tzinfo is None or cutoff.utcoffset() is None:
+            raise ValueError("cutoff must include a timezone")
+        query = "SELECT id, observed_at FROM measurements"
+        clauses: list[str] = []
+        parameters: list[object] = []
+        if sensor_id is not None:
+            clauses.append("sensor_id = ?")
+            parameters.append(sensor_id)
+        if quality is not None:
+            clauses.append("quality = ?")
+            parameters.append(quality.value)
+        if clauses:
+            query += " WHERE " + " AND ".join(clauses)
+
+        with self._connection() as connection:
+            rows = connection.execute(query, tuple(parameters)).fetchall()
+            expired_ids: list[int] = []
+            for row in rows:
+                try:
+                    observed_at = datetime.fromisoformat(
+                        row["observed_at"].replace("Z", "+00:00")
+                    )
+                except (AttributeError, ValueError) as exc:
+                    raise ValueError("stored observed_at must be valid ISO 8601") from exc
+                if observed_at.tzinfo is None or observed_at.utcoffset() is None:
+                    raise ValueError("stored observed_at must include a timezone")
+                if observed_at < cutoff:
+                    expired_ids.append(int(row["id"]))
+            if not expired_ids:
+                return 0
+            placeholders = ",".join("?" for _ in expired_ids)
+            cursor = connection.execute(
+                f"DELETE FROM measurements WHERE id IN ({placeholders})",
+                tuple(expired_ids),
+            )
+            return int(cursor.rowcount)
