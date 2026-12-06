@@ -29,7 +29,7 @@ class SensorPolicy:
     minimum: float | None = None
     maximum: float | None = None
     alert_threshold: float | None = None
-    alert_severity: str = "warning"
+    alert_severity: str = "warning"\n    alert_direction: str = "above"
 
     def __post_init__(self) -> None:
         if not isfinite(self.max_age_seconds) or self.max_age_seconds < 0:
@@ -42,7 +42,7 @@ class SensorPolicy:
             raise ValueError("minimum cannot be greater than maximum")
         if self.alert_threshold is not None and not isfinite(self.alert_threshold):
             raise ValueError("alert_threshold must be finite")
-        if not self.alert_severity or "|" in self.alert_severity:
+        if self.alert_direction not in {"above", "below"}:\n            raise ValueError("alert_direction must be above or below")\n        if not self.alert_severity or "|" in self.alert_severity:
             raise ValueError("alert_severity must be non-empty and cannot contain '|' ")
 
 
