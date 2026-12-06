@@ -5,8 +5,10 @@ from .monitor import EnvironmentMonitor, MonitorResult, Sensor, SensorPolicy
 from .simulator import SimulatedSensor
 from .storage import MeasurementStore
 from .validation import validate
+from .registry import SensorRegistry
+
 __all__ = [
     "Alert", "EnvironmentMonitor", "Measurement", "MeasurementStore",
-    "MonitorResult", "Quality", "Sensor", "SensorPolicy", "SimulatedSensor",
-    "mark_stale", "threshold_alert", "validate",
+    "MonitorResult", "Quality", "Sensor", "SensorPolicy", "SensorRegistry",
+    "SimulatedSensor", "mark_stale", "threshold_alert", "validate",
 ]
