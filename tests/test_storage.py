@@ -1,3 +1,5 @@
+import pytest
+
 from notoryx_environment.models import Measurement, Quality
 from notoryx_environment.storage import MeasurementStore
 
@@ -20,9 +22,10 @@ def test_store_returns_none_for_unknown_sensor(tmp_path):
 
 def test_store_validates_query_limit(tmp_path):
     store = MeasurementStore(tmp_path / "environment.sqlite3")
-    try:
+    with pytest.raises(ValueError, match="limit"):
         store.list_measurements(limit=0)
-    except ValueError as error:
-        assert "limit" in str(error)
-    else:
-        raise AssertionError("expected invalid limit to fail")
+
+
+def test_store_rejects_ephemeral_memory_database():
+    with pytest.raises(ValueError, match="file-backed"):
+        MeasurementStore(":memory:")
