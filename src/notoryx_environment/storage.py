@@ -91,8 +91,9 @@ class MeasurementStore:
     ) -> list[Measurement]:
         """Return newest readings, with optional sensor, metric, and time filters.
 
-        Time bounds must be timezone-aware. Filtering and ordering compare
-        parsed instants, so timestamps with different UTC offsets remain correct.
+        Time bounds must be timezone-aware. When a time bound is supplied,
+        comparisons use parsed instants, including differing UTC offsets.
+        Unbounded history retains the store's legacy timestamp ordering.
         """
         if not 1 <= limit <= 10_000:
             raise ValueError("limit must be between 1 and 10000")
@@ -115,6 +116,12 @@ class MeasurementStore:
             parameters.append(metric)
         if clauses:
             query += " WHERE " + " AND ".join(clauses)
+        if start is None and end is None:
+            query += " ORDER BY observed_at DESC, id DESC LIMIT ?"
+            parameters.append(limit)
+            with self._connection() as connection:
+                rows = connection.execute(query, tuple(parameters)).fetchall()
+            return [self._to_measurement(row) for row in rows]
         with self._connection() as connection:
             rows = connection.execute(query, tuple(parameters)).fetchall()
         filtered: list[tuple[datetime, int, Measurement]] = []
