@@ -62,3 +62,27 @@ def loads_measurement(document: str) -> Measurement:
     except (TypeError, json.JSONDecodeError) as exc:
         raise ValueError("invalid measurement JSON") from exc
     return measurement_from_dict(payload)
+
+
+# JSON Lines helpers are intentionally streaming: callers can process large histories
+# without materializing a complete export or import in memory.
+from collections.abc import Iterable, Iterator
+
+
+def iter_measurement_jsonl(measurements: Iterable[Measurement]) -> Iterator[str]:
+    """Yield one deterministic JSON document per measurement, without buffering."""
+    for measurement in measurements:
+        yield dumps_measurement(measurement)
+
+
+def load_measurements_jsonl(lines: Iterable[str]) -> Iterator[Measurement]:
+    """Decode non-empty JSONL lines lazily and report malformed source line numbers."""
+    for line_number, line in enumerate(lines, start=1):
+        if not isinstance(line, str):
+            raise ValueError(f"invalid measurement JSONL at line {line_number}: line must be text")
+        if not line.strip():
+            continue
+        try:
+            yield loads_measurement(line)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"invalid measurement JSONL at line {line_number}: {exc}") from exc

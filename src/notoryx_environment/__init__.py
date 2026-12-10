@@ -1,20 +1,33 @@
+from .calibration import Calibration, apply_calibration
+from .calibration_store import CalibrationStore
 from .alerts import Alert, threshold_alert
+from .capabilities import validate_sensor_capability
+from .descriptors import SensorDescriptor
 from .freshness import mark_stale
+from .migrations import apply_migrations
 from .models import Measurement, Quality
 from .monitor import EnvironmentMonitor, MonitorResult, Sensor, SensorPolicy
+from .outbox import AlertOutbox
+from .retention import RetentionPolicy, RetentionReport
 from .simulator import SimulatedSensor
-from .storage import MeasurementStore
+from .storage import MeasurementCursor, MeasurementPage, MeasurementStore
+from .testing import SensorContractError, validate_sensor_adapter
 from .validation import validate
 from .registry import SensorRegistry
 from .serialization import (
     SCHEMA_VERSION, dumps_measurement, loads_measurement,
+    iter_measurement_jsonl, load_measurements_jsonl,
     measurement_from_dict, measurement_to_dict,
 )
 
 __all__ = [
-    "Alert", "EnvironmentMonitor", "Measurement", "MeasurementStore",
-    "MonitorResult", "Quality", "SCHEMA_VERSION", "Sensor", "SensorPolicy",
-    "SensorRegistry", "SimulatedSensor", "dumps_measurement", "loads_measurement",
+    "Alert", "AlertOutbox", "Calibration", "CalibrationStore", "EnvironmentMonitor", "Measurement",
+    "MeasurementCursor", "MeasurementPage", "MeasurementStore", "MonitorResult",
+    "Quality", "RetentionPolicy", "RetentionReport", "SCHEMA_VERSION", "Sensor",
+    "SensorContractError", "SensorDescriptor", "SensorPolicy", "SensorRegistry",
+    "SimulatedSensor", "apply_calibration", "apply_migrations", "dumps_measurement", "loads_measurement",
+    "iter_measurement_jsonl", "load_measurements_jsonl",
     "mark_stale", "measurement_from_dict", "measurement_to_dict",
-    "threshold_alert", "validate",
+    "threshold_alert", "validate", "validate_sensor_adapter",
+    "validate_sensor_capability",
 ]

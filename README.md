@@ -11,10 +11,13 @@ ENVIRONMENT collects and processes local observations—such as weather, water l
 - Deterministic simulated sensor for repeatable development and tests.
 - Range validation for out-of-range and non-finite readings.
 - Timestamp freshness checks with timezone-aware timestamps and future-time rejection.
-- Hardware-independent sensor protocol for future ESP32 and RAK WisBlock adapters.
+- Hardware-independent sensor descriptors and declared-capability validation.
+- Sensor registry with per-sensor policies.
 - Local processing pipeline: read, validate, freshness-check, persist, and optionally alert.
-- Compact threshold alerts that suppress stale, invalid, and non-finite readings.
-- Local SQLite persistence and indexed retrieval through the standard library.
+- Directional threshold alerts, hysteresis, persistent alert history, and deterministic delivery policies.
+- Local SQLite persistence, versioned schema migrations, indexed retrieval, backups, diagnostics, and sensor catalog.
+- Durable alert outbox with idempotent enqueue, retry scheduling, and explicit acknowledgement. Transport I/O remains external.
+- Measurement JSON serialization, CSV export, unit conversion, calibration profiles, aggregation, and time-series bucketing.
 
 This is a library, not yet a packaged end-user app. Physical sensor drivers, mesh transports, a dashboard, and field testing are not implemented.
 
@@ -44,7 +47,7 @@ print(result.alert)
 PY
 ```
 
-Use normalized ISO 8601 UTC timestamps for reliable chronological ordering. The caller is responsible for supplying the observation timestamp and choosing a writable database location.
+The package also exposes `SensorDescriptor`, `validate_sensor_capability`, `AlertOutbox`, and `apply_migrations` from its top-level namespace. Use normalized ISO 8601 UTC timestamps for reliable chronological ordering. The caller is responsible for supplying the observation timestamp and choosing a writable database location.
 
 ## Development checks
 
@@ -58,12 +61,10 @@ GitHub Actions runs package installation, compilation, and the test suite on pus
 ## Planned work
 
 1. Implement and hardware-test ESP32 and RAK WisBlock sensor adapters.
-2. Define a versioned measurement schema and units policy.
-3. Add configurable database retention and schema migrations.
-4. Define compact mesh messages, priorities, acknowledgements, and rate limits.
-5. Add protocol adapters for MeshCore and Meshtastic after transport requirements are verified.
-6. Build an operator interface for sensor health, last-seen times, thresholds, and alert history.
-7. Complete offline recovery, security, performance, and field validation.
+2. Define compact mesh messages, priorities, acknowledgements, and rate limits.
+3. Add protocol adapters for MeshCore and Meshtastic after transport requirements are verified.
+4. Build an operator interface for sensor health, last-seen times, thresholds, and alert history.
+5. Complete offline recovery, security, performance, and field validation.
 
 ## Candidate sensor categories
 
@@ -79,3 +80,14 @@ Environmental readings are informational, not certified life-safety instruments.
 ## Architecture
 
 See [docs/architecture.md](docs/architecture.md) for the current design, data flow, storage behavior, and explicit implementation gaps.
+
+## Recovery status
+
+This repository was restored on 2026-12-09 after the original host account was lost.
+
+- Git history is intact up to pull request 18.
+- The latest commit restores the `v0.2.0-alpha.1` source (191 tests). The individual commits between pull request 18 and alpha.1 were not recoverable, so that work arrives as one commit.
+- `docs/architecture.md` dates from pull request 18 and does not yet describe the modules added in alpha.1.
+- Later work (bounded mesh payloads, transport interface and pacing, MeshCore and Meshtastic adapters, transport retry and failover, acknowledgement tracking, ESP32 and WisBlock sensor foundations, simulated end to end mesh tests) was not recovered and is being rebuilt.
+
+Nothing here has been tested on sensor or radio hardware.

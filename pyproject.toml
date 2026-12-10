@@ -1,16 +1,17 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "notoryx-environment"
-version = "0.2.0"
+version = "0.2.0a1"
 description = "Offline-first environmental sensing primitives for NOTORYX mesh deployments"
+readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<9"]
+dev = ["build>=1.2", "pytest>=8,<9"]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
