@@ -11,6 +11,7 @@ ENVIRONMENT is a Python 3.11+ offline-first library foundation, not yet a mobile
 - A `Sensor` protocol so simulators and future ESP32/RAK WisBlock hardware adapters can share one processing interface.
 - An `EnvironmentMonitor` pipeline that reads, validates, checks freshness, persists, and optionally generates a threshold alert.
 - Compact threshold alert payloads and indexed SQLite persistence.
+- Size-bounded binary mesh frames (`mesh_payload`): measurements are packed in order into frames that never exceed a caller-supplied byte budget, with strict decoding that rejects truncated, corrupt or unknown frames. Byte budgets are not yet verified against real radio firmware.
 
 ## Data flow
 
