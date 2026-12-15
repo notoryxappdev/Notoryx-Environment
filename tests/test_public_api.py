@@ -10,3 +10,11 @@ def test_stable_additions_are_available_from_package_namespace():
     assert SensorDescriptor.__name__ == "SensorDescriptor"
     assert callable(apply_migrations)
     assert callable(validate_sensor_capability)
+
+
+def test_mesh_payload_api_is_exported():
+    import notoryx_environment as env
+
+    for name in ("PayloadTooLargeError", "encode_measurement", "pack_measurements", "unpack_measurements"):
+        assert name in env.__all__
+        assert hasattr(env, name)

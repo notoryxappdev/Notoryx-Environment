@@ -4,6 +4,7 @@ from .alerts import Alert, threshold_alert
 from .capabilities import validate_sensor_capability
 from .descriptors import SensorDescriptor
 from .freshness import mark_stale
+from .mesh_payload import PayloadTooLargeError, encode_measurement, pack_measurements, unpack_measurements
 from .migrations import apply_migrations
 from .models import Measurement, Quality
 from .monitor import EnvironmentMonitor, MonitorResult, Sensor, SensorPolicy
@@ -23,6 +24,7 @@ from .serialization import (
 __all__ = [
     "Alert", "AlertOutbox", "Calibration", "CalibrationStore", "EnvironmentMonitor", "Measurement",
     "MeasurementCursor", "MeasurementPage", "MeasurementStore", "MonitorResult",
+    "PayloadTooLargeError", "encode_measurement", "pack_measurements", "unpack_measurements",
     "Quality", "RetentionPolicy", "RetentionReport", "SCHEMA_VERSION", "Sensor",
     "SensorContractError", "SensorDescriptor", "SensorPolicy", "SensorRegistry",
     "SimulatedSensor", "apply_calibration", "apply_migrations", "dumps_measurement", "loads_measurement",
