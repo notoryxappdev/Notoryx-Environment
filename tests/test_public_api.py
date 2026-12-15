@@ -35,3 +35,11 @@ def test_mesh_transport_api_is_exported():
     ):
         assert name in env.__all__
         assert hasattr(env, name)
+
+
+def test_mesh_pacing_api_is_exported():
+    import notoryx_environment as env
+
+    for name in ("PacedMeshTransport", "PacingDeferredError", "PacingPolicy", "SendPacer"):
+        assert name in env.__all__
+        assert hasattr(env, name)
