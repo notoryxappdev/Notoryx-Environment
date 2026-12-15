@@ -18,3 +18,20 @@ def test_mesh_payload_api_is_exported():
     for name in ("PayloadTooLargeError", "encode_measurement", "pack_measurements", "unpack_measurements"):
         assert name in env.__all__
         assert hasattr(env, name)
+
+
+def test_mesh_transport_api_is_exported():
+    import notoryx_environment as env
+
+    for name in (
+        "InMemoryMeshTransport",
+        "MeshTransport",
+        "PublishReport",
+        "SendReceipt",
+        "TransportContractError",
+        "TransportError",
+        "publish_measurements",
+        "validate_mesh_transport",
+    ):
+        assert name in env.__all__
+        assert hasattr(env, name)

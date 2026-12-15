@@ -5,6 +5,10 @@ from .capabilities import validate_sensor_capability
 from .descriptors import SensorDescriptor
 from .freshness import mark_stale
 from .mesh_payload import PayloadTooLargeError, encode_measurement, pack_measurements, unpack_measurements
+from .mesh_transport import (
+    InMemoryMeshTransport, MeshTransport, PublishReport, SendReceipt,
+    TransportContractError, TransportError, publish_measurements, validate_mesh_transport,
+)
 from .migrations import apply_migrations
 from .models import Measurement, Quality
 from .monitor import EnvironmentMonitor, MonitorResult, Sensor, SensorPolicy
@@ -25,6 +29,8 @@ __all__ = [
     "Alert", "AlertOutbox", "Calibration", "CalibrationStore", "EnvironmentMonitor", "Measurement",
     "MeasurementCursor", "MeasurementPage", "MeasurementStore", "MonitorResult",
     "PayloadTooLargeError", "encode_measurement", "pack_measurements", "unpack_measurements",
+    "InMemoryMeshTransport", "MeshTransport", "PublishReport", "SendReceipt",
+    "TransportContractError", "TransportError", "publish_measurements", "validate_mesh_transport",
     "Quality", "RetentionPolicy", "RetentionReport", "SCHEMA_VERSION", "Sensor",
     "SensorContractError", "SensorDescriptor", "SensorPolicy", "SensorRegistry",
     "SimulatedSensor", "apply_calibration", "apply_migrations", "dumps_measurement", "loads_measurement",
