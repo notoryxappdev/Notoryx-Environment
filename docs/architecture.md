@@ -12,6 +12,7 @@ ENVIRONMENT is a Python 3.11+ offline-first library foundation, not yet a mobile
 - An `EnvironmentMonitor` pipeline that reads, validates, checks freshness, persists, and optionally generates a threshold alert.
 - Compact threshold alert payloads and indexed SQLite persistence.
 - Size-bounded binary mesh frames (`mesh_payload`): measurements are packed in order into frames that never exceed a caller-supplied byte budget, with strict decoding that rejects truncated, corrupt or unknown frames. Byte budgets are not yet verified against real radio firmware.
+- An injectable `MeshTransport` interface (`mesh_transport`): `publish_measurements` withholds readings that are not publishable, packs the rest to the transport's limit, sends in order, and reports what was sent and what was not. Only an in-memory test transport exists.
 
 ## Data flow
 
@@ -20,7 +21,7 @@ ENVIRONMENT is a Python 3.11+ offline-first library foundation, not yet a mobile
 3. The freshness check marks old readings stale; it rejects naive timestamps and future observations rather than silently guessing.
 4. Every processed reading, including stale and out-of-range readings, is persisted for diagnostics and history.
 5. Threshold alerts are generated only for finite, publishable measurements above the configured threshold.
-6. A future transport adapter may publish approved observations to MeshCore or Meshtastic. No network transport is currently implemented or represented as operational.
+6. A future transport adapter may publish approved observations to MeshCore or Meshtastic. The `MeshTransport` interface is defined for this, but no radio transport is currently implemented or represented as operational. A send receipt means a transport accepted a frame, not that another node received it.
 
 ## Storage
 
