@@ -13,6 +13,7 @@ ENVIRONMENT is a Python 3.11+ offline-first library foundation, not yet a mobile
 - Compact threshold alert payloads and indexed SQLite persistence.
 - Size-bounded binary mesh frames (`mesh_payload`): measurements are packed in order into frames that never exceed a caller-supplied byte budget, with strict decoding that rejects truncated, corrupt or unknown frames. Byte budgets are not yet verified against real radio firmware.
 - An injectable `MeshTransport` interface (`mesh_transport`): `publish_measurements` withholds readings that are not publishable, packs the rest to the transport's limit, sends in order, and reports what was sent and what was not. Only an in-memory test transport exists.
+- Local send pacing (`mesh_pacing`): `PacedMeshTransport` enforces a minimum gap and an optional cap per sliding window. Early sends are deferred without reaching the radio. Limits come from the caller, reset on restart, and are not an airtime or duty cycle calculation.
 
 ## Data flow
 

@@ -4,6 +4,7 @@ from .alerts import Alert, threshold_alert
 from .capabilities import validate_sensor_capability
 from .descriptors import SensorDescriptor
 from .freshness import mark_stale
+from .mesh_pacing import PacedMeshTransport, PacingDeferredError, PacingPolicy, SendPacer
 from .mesh_payload import PayloadTooLargeError, encode_measurement, pack_measurements, unpack_measurements
 from .mesh_transport import (
     InMemoryMeshTransport, MeshTransport, PublishReport, SendReceipt,
@@ -29,6 +30,7 @@ __all__ = [
     "Alert", "AlertOutbox", "Calibration", "CalibrationStore", "EnvironmentMonitor", "Measurement",
     "MeasurementCursor", "MeasurementPage", "MeasurementStore", "MonitorResult",
     "PayloadTooLargeError", "encode_measurement", "pack_measurements", "unpack_measurements",
+    "PacedMeshTransport", "PacingDeferredError", "PacingPolicy", "SendPacer",
     "InMemoryMeshTransport", "MeshTransport", "PublishReport", "SendReceipt",
     "TransportContractError", "TransportError", "publish_measurements", "validate_mesh_transport",
     "Quality", "RetentionPolicy", "RetentionReport", "SCHEMA_VERSION", "Sensor",
