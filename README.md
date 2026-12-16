@@ -19,7 +19,7 @@ ENVIRONMENT collects and processes local observations—such as weather, water l
 - Durable alert outbox with idempotent enqueue, retry scheduling, and explicit acknowledgement. Transport I/O remains external.
 - Measurement JSON serialization, CSV export, unit conversion, calibration profiles, aggregation, and time-series bucketing.
 
-This is a library, not yet a packaged end-user app. Physical sensor drivers, mesh transports, a dashboard, and field testing are not implemented.
+This is a library, not yet a packaged end-user app. A MeshCore transport adapter exists but has not been tested on a radio. Physical sensor drivers, a Meshtastic transport, a dashboard, and field testing are not implemented.
 
 ## Quick start
 
@@ -88,6 +88,6 @@ This repository was restored on 2026-12-09 after the original host account was l
 - Git history is intact up to pull request 18.
 - The latest commit restores the `v0.2.0-alpha.1` source (191 tests). The individual commits between pull request 18 and alpha.1 were not recoverable, so that work arrives as one commit.
 - `docs/architecture.md` dates from pull request 18 and does not yet describe the modules added in alpha.1.
-- Later work (bounded mesh payloads, transport interface and pacing, MeshCore and Meshtastic adapters, transport retry and failover, acknowledgement tracking, ESP32 and WisBlock sensor foundations, simulated end to end mesh tests) was not recovered and is being rebuilt.
+- Later work was not recovered and is being rebuilt. Rebuilt so far: bounded mesh payloads, the transport interface, send pacing, and the MeshCore adapter. Still to come: the Meshtastic adapter, transport retry and failover, acknowledgement tracking, ESP32 and WisBlock sensor foundations, and simulated end to end mesh tests.
 
 Nothing here has been tested on sensor or radio hardware.
