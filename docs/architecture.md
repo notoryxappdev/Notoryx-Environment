@@ -15,6 +15,7 @@ ENVIRONMENT is a Python 3.11+ offline-first library foundation, not yet a mobile
 - An injectable `MeshTransport` interface (`mesh_transport`): `publish_measurements` withholds readings that are not publishable, packs the rest to the transport's limit, sends in order, and reports what was sent and what was not. An in-memory transport is included for tests.
 - Local send pacing (`mesh_pacing`): `PacedMeshTransport` enforces a minimum gap and an optional cap per sliding window. Early sends are deferred without reaching the radio. Limits come from the caller, reset on restart, and are not an airtime or duty cycle calculation.
 - A MeshCore adapter (`meshcore_transport`): `MeshCoreTransport` sends frames of up to 163 bytes as binary channel datagrams through a connected companion radio, using the optional `meshcore` package. Datagrams are not acknowledged. It is tested against the real client code with a fake connection, not on radio hardware.
+- A Meshtastic adapter (`meshtastic_transport`): `MeshtasticTransport` broadcasts frames of up to 219 bytes on a private application port through a connected radio, using the optional `meshtastic` package, which is licensed under GPL 3.0 only. No acknowledgements are requested. It is tested against the real library code with a fake connection, not on radio hardware.
 
 ## Data flow
 
@@ -23,7 +24,7 @@ ENVIRONMENT is a Python 3.11+ offline-first library foundation, not yet a mobile
 3. The freshness check marks old readings stale; it rejects naive timestamps and future observations rather than silently guessing.
 4. Every processed reading, including stale and out-of-range readings, is persisted for diagnostics and history.
 5. Threshold alerts are generated only for finite, publishable measurements above the configured threshold.
-6. A future transport adapter may publish approved observations to MeshCore or Meshtastic. The `MeshTransport` interface is defined for this, and a MeshCore adapter exists, but no radio transport has been tested on hardware or is represented as operational. A send receipt means a transport accepted a frame, not that another node received it.
+6. A future transport adapter may publish approved observations to MeshCore or Meshtastic. The `MeshTransport` interface is defined for this, and MeshCore and Meshtastic adapters exist, but no radio transport has been tested on hardware or is represented as operational. A send receipt means a transport accepted a frame, not that another node received it.
 
 ## Storage
 
@@ -40,7 +41,7 @@ Only readings with `Quality.VALID` should be published. Stale, out-of-range, and
 ## Not implemented yet
 
 - Physical sensor drivers and hardware-in-the-loop verification for ESP32 and RAK WisBlock.
-- A Meshtastic transport adapter, hardware testing of the MeshCore adapter, delivery acknowledgements, and airtime policy.
+- Hardware testing of the MeshCore and Meshtastic adapters, delivery acknowledgements, and airtime policy.
 - Device provisioning, remote configuration, authentication, and operator UI.
 - Automated database retention/cleanup and schema migration tooling.
 - Production packaging, deployment, and field validation.

@@ -45,13 +45,14 @@ def test_mesh_pacing_api_is_exported():
         assert hasattr(env, name)
 
 
-def test_meshcore_adapter_is_exported_without_its_optional_dependency():
+def test_radio_adapters_are_exported_without_their_optional_dependencies():
     import subprocess
     import sys
 
     code = (
-        "import sys; import notoryx_environment as env; "
-        "assert 'MeshCoreTransport' in env.__all__; assert env.MeshCoreTransport; "
-        "assert 'meshcore' not in sys.modules"
+        "import sys; import notoryx_environment as env\n"
+        "for name in ('MeshCoreTransport', 'MeshtasticTransport'):\n"
+        "    assert name in env.__all__ and getattr(env, name)\n"
+        "assert not {'meshcore', 'meshtastic'} & set(sys.modules)"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
