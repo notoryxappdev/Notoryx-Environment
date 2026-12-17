@@ -113,6 +113,7 @@ class MeshCoreTransport:
                 raise TransportError(
                     "no reply from the MeshCore radio; the frame may have been sent",
                     retryable=True,
+                    maybe_sent=True,
                 ) from exc
         if event.is_error():
             raise self._failure(event.payload)
@@ -125,6 +126,7 @@ class MeshCoreTransport:
             return TransportError(
                 "no usable reply from the MeshCore radio; the frame may have been sent",
                 retryable=True,
+                maybe_sent=True,
             )
         reason = _ERROR_NAMES.get(code, "unknown error")
         return TransportError(

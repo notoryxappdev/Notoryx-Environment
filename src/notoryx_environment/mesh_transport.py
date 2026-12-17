@@ -23,13 +23,18 @@ class TransportError(Exception):
 
     ``retryable`` is true when the same frame may succeed later, such as when
     a radio is busy or disconnected, and false when it never will.
+    ``maybe_sent`` is true when the frame may have reached the radio despite the
+    failure, so sending it again can duplicate it.
     """
 
-    def __init__(self, message: str, *, retryable: bool) -> None:
+    def __init__(self, message: str, *, retryable: bool, maybe_sent: bool = False) -> None:
         if not isinstance(retryable, bool):
             raise TypeError("retryable must be a boolean")
+        if not isinstance(maybe_sent, bool):
+            raise TypeError("maybe_sent must be a boolean")
         super().__init__(message)
         self.retryable = retryable
+        self.maybe_sent = maybe_sent
 
 
 class TransportContractError(ValueError):
@@ -98,7 +103,8 @@ class PublishReport:
     ``sent`` readings were in frames the transport accepted. ``withheld``
     readings were never offered because their quality is not publishable.
     ``unsent`` readings were in the failed frame or after it. A failed frame may
-    still have reached the radio, so sending ``unsent`` again can duplicate it.
+    still have reached the radio, so sending ``unsent`` again can duplicate it;
+    ``error.maybe_sent`` says whether that is possible.
     """
 
     receipts: tuple[SendReceipt, ...]

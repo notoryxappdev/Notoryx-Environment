@@ -56,3 +56,10 @@ def test_radio_adapters_are_exported_without_their_optional_dependencies():
         "assert not {'meshcore', 'meshtastic'} & set(sys.modules)"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_transport_retry_is_exported():
+    import notoryx_environment as env
+
+    assert "RetryingMeshTransport" in env.__all__
+    assert env.RetryingMeshTransport

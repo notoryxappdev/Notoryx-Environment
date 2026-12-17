@@ -88,6 +88,6 @@ This repository was restored on 2026-12-09 after the original host account was l
 - Git history is intact up to pull request 18.
 - The latest commit restores the `v0.2.0-alpha.1` source (191 tests). The individual commits between pull request 18 and alpha.1 were not recoverable, so that work arrives as one commit.
 - `docs/architecture.md` dates from pull request 18 and does not yet describe the modules added in alpha.1.
-- Later work was not recovered and is being rebuilt. Rebuilt so far: bounded mesh payloads, the transport interface, send pacing, and the MeshCore and Meshtastic adapters. Still to come: transport retry and failover, acknowledgement tracking, ESP32 and WisBlock sensor foundations, and simulated end to end mesh tests.
+- Later work was not recovered and is being rebuilt. Rebuilt so far: bounded mesh payloads, the transport interface, send pacing, the MeshCore and Meshtastic adapters, and transport retry. Still to come: transport failover, acknowledgement tracking, ESP32 and WisBlock sensor foundations, and simulated end to end mesh tests.
 
 Nothing here has been tested on sensor or radio hardware.

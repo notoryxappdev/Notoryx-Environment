@@ -76,6 +76,7 @@ def test_link_errors_are_retryable_and_say_the_outcome_is_unknown(error):
     with pytest.raises(TransportError, match="may have been sent") as caught:
         MeshtasticTransport(FakeInterface(error), channel=1).send(b"frame")
     assert caught.value.retryable is True
+    assert caught.value.maybe_sent is True
     assert caught.value.__cause__ is error
 
 
@@ -88,6 +89,7 @@ def refused(interface, match):
     with pytest.raises(TransportError, match=match) as caught:
         MeshtasticTransport(interface, channel=1).send(b"frame")
     assert interface.calls == []
+    assert caught.value.maybe_sent is False
     return caught.value.retryable
 
 
