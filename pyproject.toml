@@ -13,6 +13,7 @@ dependencies = []
 [project.optional-dependencies]
 dev = ["build>=1.2", "pytest>=8,<9"]
 meshcore = ["meshcore>=2.3.25,<3"]
+meshtastic = ["meshtastic>=2.7.11,<3"]
 
 [tool.setuptools]
 package-dir = {"" = "src"}
