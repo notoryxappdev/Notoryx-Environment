@@ -90,6 +90,7 @@ class MeshtasticTransport:
                 raise TransportError(
                     "the Meshtastic link failed; the frame may have been sent",
                     retryable=True,
+                    maybe_sent=True,
                 ) from exc
         return SendReceipt(self.name, len(payload), f"{packet.id:08x}")
 

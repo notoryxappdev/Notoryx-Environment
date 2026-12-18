@@ -78,6 +78,7 @@ def test_radio_error_codes_are_classified(loop, code, retryable):
     with pytest.raises(TransportError, match=f"error {code}") as caught:
         transport.send(b"frame")
     assert caught.value.retryable is retryable
+    assert caught.value.maybe_sent is False
 
 
 @pytest.mark.parametrize("reply", [
@@ -88,6 +89,7 @@ def test_missing_replies_are_retryable_and_say_the_outcome_is_unknown(loop, repl
     with pytest.raises(TransportError, match="may have been sent") as caught:
         MeshCoreTransport(FakeClient(reply), loop, channel=1).send(b"frame")
     assert caught.value.retryable is True
+    assert caught.value.maybe_sent is True
 
 
 def test_stalled_client_times_out_and_is_cancelled(loop):
