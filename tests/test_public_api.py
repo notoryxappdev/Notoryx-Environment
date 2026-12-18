@@ -63,3 +63,10 @@ def test_transport_retry_is_exported():
 
     assert "RetryingMeshTransport" in env.__all__
     assert env.RetryingMeshTransport
+
+
+def test_delivery_worker_is_exported():
+    import notoryx_environment as env
+
+    for name in ("DeliveryReport", "MeshDeliveryWorker", "queue_measurements"):
+        assert name in env.__all__ and getattr(env, name)

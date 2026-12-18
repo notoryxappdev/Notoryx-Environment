@@ -10,6 +10,7 @@ from .mesh_transport import (
     InMemoryMeshTransport, MeshTransport, PublishReport, SendReceipt,
     TransportContractError, TransportError, publish_measurements, validate_mesh_transport,
 )
+from .mesh_delivery import DeliveryReport, MeshDeliveryWorker, queue_measurements
 from .mesh_retry import RetryingMeshTransport
 from .meshcore_transport import MeshCoreTransport
 from .meshtastic_transport import MeshtasticTransport
@@ -34,6 +35,7 @@ __all__ = [
     "MeasurementCursor", "MeasurementPage", "MeasurementStore", "MonitorResult",
     "PayloadTooLargeError", "encode_measurement", "pack_measurements", "unpack_measurements",
     "MeshCoreTransport", "MeshtasticTransport", "RetryingMeshTransport",
+    "DeliveryReport", "MeshDeliveryWorker", "queue_measurements",
     "PacedMeshTransport", "PacingDeferredError", "PacingPolicy", "SendPacer",
     "InMemoryMeshTransport", "MeshTransport", "PublishReport", "SendReceipt",
     "TransportContractError", "TransportError", "publish_measurements", "validate_mesh_transport",
