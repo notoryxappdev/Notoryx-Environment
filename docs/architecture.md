@@ -16,6 +16,7 @@ ENVIRONMENT is a Python 3.11+ offline-first library foundation, not yet a mobile
 - Local send pacing (`mesh_pacing`): `PacedMeshTransport` enforces a minimum gap and an optional cap per sliding window. Early sends are deferred without reaching the radio. Limits come from the caller, reset on restart, and are not an airtime or duty cycle calculation.
 - Transport retry (`mesh_retry`): `RetryingMeshTransport` repeats retryable failures with a growing delay, within a limit on attempts and on waiting time. It wraps a paced transport so retries obey pacing. A frame that may already have been sent is not repeated unless the caller allows it. Nothing is persisted.
 - Durable delivery (`mesh_delivery`): `queue_measurements` stores publishable readings as frames in an `AlertOutbox`, so they survive restarts and outages. `MeshDeliveryWorker.run_once` sends due frames, waits longer after each failure, stops early for pacing, and leaves a frame for an operator after a set number of failures. A frame that may already have been sent is recorded and reported, not sent again, unless the caller allows it. Use an outbox database for frames only.
+- Acknowledgements (`mesh_ack`): a receiving station answers with a small acknowledgement frame listing an 8 byte identifier for each frame it stored. `apply_ack` marks those frames delivered in the outbox. With `ack_timeout_seconds` set, the delivery worker sends a frame again when no acknowledgement arrives in time. Acknowledgements are not authenticated, and the radio adapters cannot receive yet, so they cannot travel over a radio today.
 - A MeshCore adapter (`meshcore_transport`): `MeshCoreTransport` sends frames of up to 163 bytes as binary channel datagrams through a connected companion radio, using the optional `meshcore` package. Datagrams are not acknowledged. It is tested against the real client code with a fake connection, not on radio hardware.
 - A Meshtastic adapter (`meshtastic_transport`): `MeshtasticTransport` broadcasts frames of up to 219 bytes on a private application port through a connected radio, using the optional `meshtastic` package, which is licensed under GPL 3.0 only. No acknowledgements are requested. It is tested against the real library code with a fake connection, not on radio hardware.
 
@@ -43,7 +44,7 @@ Only readings with `Quality.VALID` should be published. Stale, out-of-range, and
 ## Not implemented yet
 
 - Physical sensor drivers and hardware-in-the-loop verification for ESP32 and RAK WisBlock.
-- Hardware testing of the MeshCore and Meshtastic adapters, delivery acknowledgements, and airtime policy.
+- Hardware testing of the MeshCore and Meshtastic adapters, receiving frames and acknowledgements in those adapters, and airtime policy.
 - Device provisioning, remote configuration, authentication, and operator UI.
 - Automated database retention/cleanup and schema migration tooling.
 - Production packaging, deployment, and field validation.

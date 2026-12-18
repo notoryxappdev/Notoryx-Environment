@@ -10,6 +10,7 @@ from .mesh_transport import (
     InMemoryMeshTransport, MeshTransport, PublishReport, SendReceipt,
     TransportContractError, TransportError, publish_measurements, validate_mesh_transport,
 )
+from .mesh_ack import apply_ack, decode_ack, encode_acks, frame_id, is_ack
 from .mesh_delivery import DeliveryReport, MeshDeliveryWorker, queue_measurements
 from .mesh_retry import RetryingMeshTransport
 from .meshcore_transport import MeshCoreTransport
@@ -36,6 +37,7 @@ __all__ = [
     "PayloadTooLargeError", "encode_measurement", "pack_measurements", "unpack_measurements",
     "MeshCoreTransport", "MeshtasticTransport", "RetryingMeshTransport",
     "DeliveryReport", "MeshDeliveryWorker", "queue_measurements",
+    "apply_ack", "decode_ack", "encode_acks", "frame_id", "is_ack",
     "PacedMeshTransport", "PacingDeferredError", "PacingPolicy", "SendPacer",
     "InMemoryMeshTransport", "MeshTransport", "PublishReport", "SendReceipt",
     "TransportContractError", "TransportError", "publish_measurements", "validate_mesh_transport",

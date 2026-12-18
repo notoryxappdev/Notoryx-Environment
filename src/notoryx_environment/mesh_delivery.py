@@ -84,7 +84,8 @@ class DeliveryReport:
     ``delivered`` frames were accepted by the transport. ``uncertain`` frames
     failed in a way that may still have sent them, and were not sent again.
     ``rescheduled`` frames will be tried later; ``exhausted`` ones reached the
-    attempt limit and will not be. ``foreign`` rows were not frames.
+    attempt limit and will not be. ``awaiting`` frames were handed to the
+    transport and wait for an acknowledgement. ``foreign`` rows were not frames.
     ``deferred_seconds`` is set when pacing stopped the run early.
     """
 
@@ -93,6 +94,7 @@ class DeliveryReport:
     rescheduled: tuple[int, ...] = ()
     exhausted: tuple[int, ...] = ()
     foreign: tuple[int, ...] = ()
+    awaiting: tuple[int, ...] = ()
     deferred_seconds: float | None = None
 
 
@@ -107,6 +109,12 @@ class MeshDeliveryWorker:
     A frame whose send may have reached the radio is recorded as delivered
     and reported as uncertain, unless ``resend_uncertain`` is true, in which
     case it is retried and may be broadcast twice.
+
+    With ``ack_timeout_seconds`` set, a frame counts as delivered only when an
+    acknowledgement names it (see ``mesh_ack.apply_ack``). Each send, including
+    one that may or may not have gone out, uses an attempt, and the frame is
+    sent again if no acknowledgement arrives within the timeout. Receivers
+    should discard repeated frames by their identifier.
     """
 
     def __init__(
@@ -118,6 +126,7 @@ class MeshDeliveryWorker:
         max_attempts: int,
         lease_seconds: int = 120,
         resend_uncertain: bool = False,
+        ack_timeout_seconds: int | None = None,
         clock: Callable[[], datetime] = _utc_now,
     ) -> None:
         if not isinstance(outbox, AlertOutbox):
@@ -131,6 +140,11 @@ class MeshDeliveryWorker:
             raise ValueError("lease_seconds must be a positive integer")
         if not isinstance(resend_uncertain, bool):
             raise TypeError("resend_uncertain must be a boolean")
+        if ack_timeout_seconds is not None and (
+            type(ack_timeout_seconds) is not int or ack_timeout_seconds < 1
+        ):
+            raise ValueError("ack_timeout_seconds must be a positive integer or None")
+        self._ack_timeout = ack_timeout_seconds
         self._outbox = outbox
         self._transport = transport
         self._policy = policy
@@ -158,7 +172,8 @@ class MeshDeliveryWorker:
             max_attempts=self._max_attempts,
         )
         results: dict[str, list[int]] = {
-            "delivered": [], "uncertain": [], "rescheduled": [], "exhausted": [], "foreign": [],
+            "delivered": [], "uncertain": [], "rescheduled": [], "exhausted": [],
+            "foreign": [], "awaiting": [],
         }
         deferred: float | None = None
         pending = list(claims)
@@ -184,6 +199,10 @@ class MeshDeliveryWorker:
                     break
                 except TransportError as exc:
                     pending.pop(0)
+                    if exc.maybe_sent and self._ack_timeout is not None:
+                        self._await_ack(item_id, token, str(exc) or type(exc).__name__)
+                        results["awaiting"].append(item_id)
+                        continue
                     if exc.maybe_sent and not self._resend_uncertain:
                         self._outbox.acknowledge(
                             item_id, delivered_at=self._now(), claim_token=token
@@ -205,6 +224,10 @@ class MeshDeliveryWorker:
                 pending.pop(0)
                 if not isinstance(receipt, SendReceipt):
                     raise TransportContractError("transport.send must return a SendReceipt")
+                if self._ack_timeout is not None:
+                    self._await_ack(item_id, token, "awaiting acknowledgement")
+                    results["awaiting"].append(item_id)
+                    continue
                 self._outbox.acknowledge(item_id, delivered_at=self._now(), claim_token=token)
                 results["delivered"].append(item_id)
         finally:
@@ -214,4 +237,10 @@ class MeshDeliveryWorker:
                 )
         return DeliveryReport(
             **{key: tuple(ids) for key, ids in results.items()}, deferred_seconds=deferred
+        )
+
+    def _await_ack(self, item_id: int, token: str, note: str) -> None:
+        self._outbox.reschedule(
+            item_id, retry_at=self._now() + timedelta(seconds=self._ack_timeout),
+            error=note, claim_token=token,
         )

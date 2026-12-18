@@ -70,3 +70,10 @@ def test_delivery_worker_is_exported():
 
     for name in ("DeliveryReport", "MeshDeliveryWorker", "queue_measurements"):
         assert name in env.__all__ and getattr(env, name)
+
+
+def test_acknowledgements_are_exported():
+    import notoryx_environment as env
+
+    for name in ("apply_ack", "decode_ack", "encode_acks", "frame_id", "is_ack"):
+        assert name in env.__all__ and getattr(env, name)

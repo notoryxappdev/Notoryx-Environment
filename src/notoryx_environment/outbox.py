@@ -207,6 +207,32 @@ class AlertOutbox:
         with self._connection() as connection:
             return connection.execute(sql, parameters).rowcount == 1
 
+    def acknowledge_key_prefix(
+        self, prefix: str, *, delivered_at: datetime | None = None
+    ) -> list[int]:
+        """Mark undelivered rows whose dedupe key starts with ``prefix`` delivered.
+
+        Any claim on those rows is cleared. Returns the IDs that changed.
+        """
+        if not isinstance(prefix, str) or not prefix.strip():
+            raise ValueError("prefix must be non-empty")
+        timestamp = self._timestamp(delivered_at or datetime.now(timezone.utc))
+        with self._connection() as connection:
+            rows = connection.execute(
+                """SELECT id FROM alert_outbox
+                WHERE dedupe_key >= ? AND dedupe_key < ? AND delivered_at IS NULL
+                ORDER BY id""",
+                (prefix, prefix + "\U0010ffff"),
+            ).fetchall()
+            ids = [int(row["id"]) for row in rows]
+            for item_id in ids:
+                connection.execute(
+                    "UPDATE alert_outbox SET delivered_at = ?, last_error = NULL, "
+                    "claim_token = NULL, lease_until = NULL WHERE id = ?",
+                    (timestamp, item_id),
+                )
+        return ids
+
     def reschedule(
         self, item_id: int, *, retry_at: datetime, error: str,
         claim_token: str | None = None,
